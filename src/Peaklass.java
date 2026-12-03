@@ -1,5 +1,6 @@
 // Peaklass kuvab raamatukogu menüü ja töötleb kasutaja sisendit.
 import java.nio.charset.StandardCharsets; // Kasutab täpitähtedega sisendi jaoks UTF-8 kodeeringut.
+import java.time.LocalDate; // Leiab tänase päeva hilinenud laenude vaatamiseks.
 import java.util.ArrayList; // Lubab kuvada teavikute nimekirja.
 import java.util.Locale; // Teisendab teaviku liigi väiketähtedeks.
 import java.util.NoSuchElementException; // Tuvastab suletud sisendvoo.
@@ -22,7 +23,8 @@ public class Peaklass { // Sisaldab programmi käivituspunkti.
     private static void kaivitaMenuu(Raamatukogu kogu, Scanner sisend) { // Kordab menüüd kuni väljumiseni.
         while (true) { // Töötleb iga kasutaja tegevuse eraldi.
             System.out.println("\nRAAMATUKOGU\n1 - Kõik teavikud\n2 - Otsi pealkirja järgi" // Kuvab kataloogi vaated.
-                    + "\n3 - Saadaval teavikud\n4 - Laenuta\n5 - Tagasta\n6 - Lisa teavik\n0 - Välju"); // Kuvab ülejäänud valikud.
+                    + "\n3 - Saadaval teavikud\n4 - Laenuta\n5 - Tagasta\n6 - Lisa teavik" // Kuvab laenu ja lisamise valikud.
+                    + "\n7 - Tähtaja ületanud laenud\n0 - Välju"); // Kuvab hilinenud laenude vaate ja väljumise.
             String valik = kusiRida(sisend, "Valik: ").strip(); // Loeb menüüvaliku tekstina.
             try { // Hoiab vigase sisendi korral menüü avatuna.
                 switch (valik) { // Valib numbri järgi tegevuse.
@@ -31,8 +33,9 @@ public class Peaklass { // Sisaldab programmi käivituspunkti.
                     case "3" -> kuva(kogu.otsi("", true)); // Kuvab ainult saadaval teavikud.
                     case "4", "5" -> muudaLaenu(kogu, sisend, valik.equals("4")); // Laenutab või tagastab.
                     case "6" -> lisaTeavik(kogu, sisend); // Registreerib uue teaviku.
+                    case "7" -> kuva(kogu.leiaUletatudTahtajaga(LocalDate.now())); // Kuvab tänaseks hilinenud laenud.
                     case "0" -> { return; } // Lõpetab menüü.
-                    default -> System.out.println("Vali menüüst number 0–6."); // Selgitab lubatud valikuid.
+                    default -> System.out.println("Vali menüüst number 0–7."); // Selgitab lubatud valikuid.
                 } // Lõpetab menüüvaliku töötlemise.
             } catch (NumberFormatException e) { // Püüab mittetäisarvulise või liiga suure ID.
                 System.out.println("ID peab olema täisarv."); // Selgitab oodatud arvuvormingut.
