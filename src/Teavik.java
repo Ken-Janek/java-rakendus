@@ -8,6 +8,10 @@ public abstract class Teavik { // Kirjeldab mõlema teavikuliigi ühist alust.
     private LocalDate tagastusTahtaeg; // Tühi väärtus tähendab, et teavik on saadaval.
 
     protected Teavik(int id, String pealkiri) { // Loob saadaval oleva teaviku.
+        this(id, pealkiri, null); // Annab algväärtuseks puuduva tagastustähtaja.
+    } // Lõpetab uue teaviku konstruktori.
+
+    protected Teavik(int id, String pealkiri, LocalDate tahtaeg) { // Loob teaviku koos võimaliku laenutähtajaga.
         if (id <= 0 || pealkiri == null || pealkiri.isBlank()) { // Kontrollib tunnust ja pealkirja.
             throw new IllegalArgumentException("ID peab olema positiivne ja pealkiri täidetud."); // Selgitab sisendiviga.
         } // Lõpetab andmete kontrolli.
@@ -16,12 +20,17 @@ public abstract class Teavik { // Kirjeldab mõlema teavikuliigi ühist alust.
         } // Lõpetab pealkirja vormingu kontrolli.
         this.id = id; // Jätab tunnuse meelde.
         this.pealkiri = pealkiri.trim(); // Eemaldab pealkirja äärtest liigsed tühikud.
+        this.tagastusTahtaeg = tahtaeg; // Taastab vajaduse korral olemasoleva tähtaja.
     } // Lõpetab konstruktori.
 
     public static Teavik loo(String liik, int id, String pealkiri) { // Loob kasutaja valitud liigiga teaviku.
+        return loo(liik, id, pealkiri, null); // Uuel teavikul puudub aktiivne laen.
+    } // Lõpetab uue teaviku loomise.
+
+    static Teavik loo(String liik, int id, String pealkiri, LocalDate tahtaeg) { // Loob ka failist taastatud teaviku.
         return switch (liik) { // Valib konkreetse klassi liigi nime järgi.
-            case "raamat" -> new Raamat(id, pealkiri); // Loob raamatu.
-            case "ajakiri" -> new Ajakiri(id, pealkiri); // Loob ajakirja.
+            case "raamat" -> new Raamat(id, pealkiri, tahtaeg); // Loob raamatu.
+            case "ajakiri" -> new Ajakiri(id, pealkiri, tahtaeg); // Loob ajakirja.
             default -> throw new IllegalArgumentException("Liik peab olema raamat või ajakiri."); // Selgitab tundmatut liiki.
         }; // Lõpetab liigi valiku.
     } // Lõpetab teaviku loomise.

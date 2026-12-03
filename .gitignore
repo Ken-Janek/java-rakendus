@@ -1,4 +1,6 @@
+# Siin on kohalikud andmed ning kompileerimisel ja IDE-s tekkivad failid.
 out/
 *.class
 .idea/
 *.iml
+/raamatukogu.tsv
