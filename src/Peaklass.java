@@ -1,97 +1,84 @@
 // Peaklass kuvab raamatukogu menüü ja töötleb kasutaja sisendit.
-import java.util.ArrayList;
-import java.util.Scanner;
+import java.nio.charset.StandardCharsets; // Kasutab täpitähtedega sisendi jaoks UTF-8 kodeeringut.
+import java.util.ArrayList; // Lubab kuvada teavikute nimekirja.
+import java.util.Locale; // Teisendab teaviku liigi väiketähtedeks.
+import java.util.NoSuchElementException; // Tuvastab suletud sisendvoo.
+import java.util.Scanner; // Loeb kasutaja kirjutatud ridu.
 
-public class Peaklass {
-    // Java alustab programmi täitmist main-meetodist. args-i siin ei kasutata.
-    public static void main(String[] args) {
-        // Loome raamatukogu ja kolm näidisobjekti. Need luuakse igal käivitamisel uuesti.
-        Raamatukogu kogu = new Raamatukogu();
-        kogu.lisa(new Raamat(1, "Kevade"));
-        kogu.lisa(new Raamat(2, "Rehepapp"));
-        kogu.lisa(new Ajakiri(3, "Eesti Loodus"));
+public class Peaklass { // Sisaldab programmi käivituspunkti.
+    public static void main(String[] args) { // Käivitab näidisandmetega raamatukogu.
+        Raamatukogu kogu = new Raamatukogu(); // Loob uue kataloogi.
+        kogu.lisa(new Raamat(1, "Kevade")); // Lisab esimese näidisraamatu.
+        kogu.lisa(new Raamat(2, "Rehepapp")); // Lisab teise näidisraamatu.
+        kogu.lisa(new Ajakiri(3, "Eesti Loodus")); // Lisab näidisajakirja.
+        try (Scanner sisend = new Scanner(System.in, StandardCharsets.UTF_8)) { // Avab klaviatuurisisendi.
+            kaivitaMenuu(kogu, sisend); // Töötleb menüüvalikuid.
+        } catch (NoSuchElementException e) { // Lubab väljuda ka sisendvoo sulgemisel.
+            System.out.println(); // Lõpetab pooleli jäänud küsimuse rea.
+        } // Sulgeb sisendi.
+        System.out.println("Head aega!"); // Kinnitab, et programm lõpetab.
+    } // Lõpetab käivitusmeetodi.
 
-        // Scanner loeb klaviatuurilt. try sulgeb selle automaatselt ploki lõppedes.
-        try (Scanner sisend = new Scanner(System.in)) {
-            // Tsükkel kordab menüüd seni, kuni kasutaja valib väljumise.
-            boolean tootab = true;
-            while (tootab) {
-                System.out.println("\nRAAMATUKOGU\n1 - Kõik teavikud\n2 - Otsi pealkirja järgi"
-                        + "\n3 - Saadaval teavikud\n4 - Laenuta\n5 - Tagasta\n0 - Välju");
-                System.out.print("Valik: ");
-                if (!sisend.hasNextLine()) {
-                    break; // Lõpetame viisakalt ka siis, kui sisendvoog suletakse.
-                }
-                // Valik on String, sest menüü jaoks pole arvutamist vaja.
-                String valik = sisend.nextLine().trim();
-                try {
-                    // switch valib sisestatud tekstile vastava tegevuse.
-                    switch (valik) {
-                        case "1":
-                            // Tühi tekst leiab kõik pealkirjad; false lülitab saadavuse filtri välja.
-                            kuva(kogu.otsi("", false));
-                            break;
-                        case "2":
-                            // Kasutaja võib sisestada ka ainult osa pealkirjast.
-                            System.out.print("Pealkiri või selle osa: ");
-                            if (!sisend.hasNextLine()) { return; }
-                            kuva(kogu.otsi(sisend.nextLine().trim(), false));
-                            break;
-                        case "3":
-                            // true jätab tulemustesse ainult laenutamata teavikud.
-                            kuva(kogu.otsi("", true));
-                            break;
-                        case "4":
-                        case "5":
-                            // Laenutamine ja tagastamine kasutavad sama ID küsimise loogikat.
-                            System.out.print("Teaviku ID: ");
-                            if (!sisend.hasNextLine()) { return; }
-                            // Loeme alati terve rea, et vältida nextInt/nextLine segamise vigu.
-                            int id = Integer.parseInt(sisend.nextLine().trim());
-                            // Ülemklassi tüüpi viide võib osutada Raamatule või Ajakirjale.
-                            Teavik teavik = kogu.leiaIdJargi(id);
-                            // Stringi sisu võrreldakse equals-iga; == võrdleks objektide viiteid.
-                            if (valik.equals("4")) {
-                                teavik.laenuta();
-                                // Polümorfism: päeva arvu määrab leitud objekti tegelik klass.
-                                System.out.println("Laenutatud: " + teavik.getPealkiri() // Kuvab laenutatud teaviku nime.
-                                        + ". Laenutusaeg: " + teavik.getLaenutusPaevad() + " päeva." // Kuvab laenu pikkuse.
-                                        + " Tagastustähtaeg: " + teavik.getTagastusTahtaeg() + "."); // Kuvab arvutatud kuupäeva.
-                            } else {
-                                teavik.tagasta();
-                                System.out.println("Tagastatud: " + teavik.getPealkiri());
-                            }
-                            break;
-                        case "0":
-                            // break lõpetab switch-i, false lõpetab järgmisel kontrollil while-tsükli.
-                            tootab = false;
-                            break;
-                        default:
-                            // Tundmatu menüüvalik ei lõpeta programmi.
-                            System.out.println("Vali menüüst number 0–5.");
-                    }
-                } catch (NumberFormatException e) {
-                    // Siia jõuavad tekstina antud ID ja ka int-i jaoks liiga suur arv.
-                    // Täpsem erand peab olema enne üldisemat IllegalArgumentException-it.
-                    System.out.println("ID peab olema täisarv.");
-                } catch (IllegalArgumentException | IllegalStateException e) {
-                    // Näiteks puuduv ID või juba laenutatud teavik. Menüü töö jätkub.
-                    System.out.println("Viga: " + e.getMessage());
-                }
-            }
-        }
-        System.out.println("Head aega!");
-    }
+    private static void kaivitaMenuu(Raamatukogu kogu, Scanner sisend) { // Kordab menüüd kuni väljumiseni.
+        while (true) { // Töötleb iga kasutaja tegevuse eraldi.
+            System.out.println("\nRAAMATUKOGU\n1 - Kõik teavikud\n2 - Otsi pealkirja järgi" // Kuvab kataloogi vaated.
+                    + "\n3 - Saadaval teavikud\n4 - Laenuta\n5 - Tagasta\n6 - Lisa teavik\n0 - Välju"); // Kuvab ülejäänud valikud.
+            String valik = kusiRida(sisend, "Valik: ").strip(); // Loeb menüüvaliku tekstina.
+            try { // Hoiab vigase sisendi korral menüü avatuna.
+                switch (valik) { // Valib numbri järgi tegevuse.
+                    case "1" -> kuva(kogu.otsi("", false)); // Kuvab kogu kataloogi.
+                    case "2" -> kuva(kogu.otsi(kusiRida(sisend, "Pealkiri või selle osa: ").strip(), false)); // Otsib pealkirjast.
+                    case "3" -> kuva(kogu.otsi("", true)); // Kuvab ainult saadaval teavikud.
+                    case "4", "5" -> muudaLaenu(kogu, sisend, valik.equals("4")); // Laenutab või tagastab.
+                    case "6" -> lisaTeavik(kogu, sisend); // Registreerib uue teaviku.
+                    case "0" -> { return; } // Lõpetab menüü.
+                    default -> System.out.println("Vali menüüst number 0–6."); // Selgitab lubatud valikuid.
+                } // Lõpetab menüüvaliku töötlemise.
+            } catch (NumberFormatException e) { // Püüab mittetäisarvulise või liiga suure ID.
+                System.out.println("ID peab olema täisarv."); // Selgitab oodatud arvuvormingut.
+            } catch (IllegalArgumentException | IllegalStateException e) { // Püüab kataloogi ja laenu reeglite rikkumise.
+                System.out.println("Viga: " + e.getMessage()); // Kuvab vea põhjuse.
+            } // Lõpetab sisendivea töötlemise.
+        } // Läheb tagasi järgmise menüüvaliku juurde.
+    } // Lõpetab menüümeetodi.
 
-    // Abimeetod väldib sama kuvamisloogika kordamist igas menüüharus.
-    // private: kasutatakse ainult siin klassis; void: meetod ei tagasta väärtust.
-    private static void kuva(ArrayList<Teavik> teavikud) {
-        if (teavikud.isEmpty()) {
-            System.out.println("Ühtegi sobivat teavikut ei leitud.");
-        }
-        // for-each käib nimekirja järjest läbi. println kutsub objekti toString-meetodit.
-        for (Teavik teavik : teavikud) {
-            System.out.println(teavik);
-        }
-    }
-}
+    private static void lisaTeavik(Raamatukogu kogu, Scanner sisend) { // Küsib uue teaviku andmed.
+        int id = kusiId(sisend); // Loeb uuele teavikule antud tunnuse.
+        String liik = kusiRida(sisend, "Liik (raamat/ajakiri): ").strip().toLowerCase(Locale.ROOT); // Ühtlustab liigi nime.
+        String pealkiri = kusiRida(sisend, "Pealkiri: "); // Loeb uue teaviku pealkirja.
+        Teavik teavik = Teavik.loo(liik, id, pealkiri); // Loob ja kontrollib teaviku.
+        kogu.lisa(teavik); // Lisab kataloogi, kui ID on vaba.
+        System.out.println("Lisatud: " + teavik.getPealkiri()); // Kinnitab lisamist.
+    } // Lõpetab lisamise.
+
+    private static void muudaLaenu(Raamatukogu kogu, Scanner sisend, boolean laenutamine) { // Muudab valitud teaviku olekut.
+        Teavik teavik = kogu.leiaIdJargi(kusiId(sisend)); // Leiab sisestatud tunnusega teaviku.
+        if (laenutamine) { // Valib laenutuse korral uue tähtaja arvutamise.
+            teavik.laenuta(); // Avab aktiivse laenu.
+            System.out.println("Laenutatud: " + teavik.getPealkiri() // Kuvab laenutatud teaviku nime.
+                    + ". Laenutusaeg: " + teavik.getLaenutusPaevad() + " päeva." // Kuvab laenu pikkuse.
+                    + " Tagastustähtaeg: " + teavik.getTagastusTahtaeg() + "."); // Kuvab arvutatud kuupäeva.
+        } else { // Tagastuse puhul vabastab teaviku.
+            teavik.tagasta(); // Sulgeb aktiivse laenu.
+            System.out.println("Tagastatud: " + teavik.getPealkiri()); // Kinnitab tagastamist.
+        } // Lõpetab tegevuse valiku.
+    } // Lõpetab laenu muutmise.
+
+    private static int kusiId(Scanner sisend) { // Küsib teaviku numbrilist tunnust.
+        return Integer.parseInt(kusiRida(sisend, "Teaviku ID: ").strip()); // Teisendab sisendi täisarvuks.
+    } // Lõpetab tunnuse küsimise.
+
+    private static String kusiRida(Scanner sisend, String kusimus) { // Küsib kasutajalt ühe rea.
+        System.out.print(kusimus); // Kuvab küsimuse enne sisendi lugemist.
+        return sisend.nextLine(); // Loeb kogu rea koos sisestatud tühikutega.
+    } // Lõpetab rea küsimise.
+
+    private static void kuva(ArrayList<Teavik> teavikud) { // Kuvab kataloogi või otsingu tulemused.
+        if (teavikud.isEmpty()) { // Katab olukorra, kus tulemusi pole.
+            System.out.println("Ühtegi sobivat teavikut ei leitud."); // Teatab tühjast tulemusest.
+        } // Lõpetab tühja nimekirja kontrolli.
+        for (Teavik teavik : teavikud) { // Vaatab tulemused järjekorras läbi.
+            System.out.println(teavik); // Kuvab teaviku tekstirea.
+        } // Lõpetab tulemuste läbimise.
+    } // Lõpetab kuvamismeetodi.
+} // Lõpetab peaklassi.

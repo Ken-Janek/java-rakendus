@@ -11,9 +11,20 @@ public abstract class Teavik { // Kirjeldab mõlema teavikuliigi ühist alust.
         if (id <= 0 || pealkiri == null || pealkiri.isBlank()) { // Kontrollib tunnust ja pealkirja.
             throw new IllegalArgumentException("ID peab olema positiivne ja pealkiri täidetud."); // Selgitab sisendiviga.
         } // Lõpetab andmete kontrolli.
+        if (pealkiri.contains("\t") || pealkiri.contains("\r") || pealkiri.contains("\n")) { // Nõuab ühe väljaga pealkirja.
+            throw new IllegalArgumentException("Pealkiri peab olema ühel real ja tabulaatorita."); // Selgitab tekstipiirangut.
+        } // Lõpetab pealkirja vormingu kontrolli.
         this.id = id; // Jätab tunnuse meelde.
         this.pealkiri = pealkiri.trim(); // Eemaldab pealkirja äärtest liigsed tühikud.
     } // Lõpetab konstruktori.
+
+    public static Teavik loo(String liik, int id, String pealkiri) { // Loob kasutaja valitud liigiga teaviku.
+        return switch (liik) { // Valib konkreetse klassi liigi nime järgi.
+            case "raamat" -> new Raamat(id, pealkiri); // Loob raamatu.
+            case "ajakiri" -> new Ajakiri(id, pealkiri); // Loob ajakirja.
+            default -> throw new IllegalArgumentException("Liik peab olema raamat või ajakiri."); // Selgitab tundmatut liiki.
+        }; // Lõpetab liigi valiku.
+    } // Lõpetab teaviku loomise.
 
     public int getId() { return id; } // Tagastab tunnuse.
     public String getPealkiri() { return pealkiri; } // Tagastab pealkirja.
@@ -39,10 +50,12 @@ public abstract class Teavik { // Kirjeldab mõlema teavikuliigi ühist alust.
     } // Lõpetab tagastamise.
 
     public abstract int getLaenutusPaevad(); // Jätab päevade arvu määramise alamklassile.
+    public abstract String getLiik(); // Jätab liigi nime määramise alamklassile.
 
     @Override // Märgib päritud kuvamismeetodi ülekirjutuse.
     public String toString() { // Koostab teaviku menüüs kuvatava rea.
         String olek = isLaenutatud() ? "laenutatud, tähtaeg " + tagastusTahtaeg : "saadaval"; // Lisab aktiivse tähtaja.
-        return id + " | " + pealkiri + " | " + getLaenutusPaevad() + " päeva | " + olek; // Ühendab kuvatavad andmed.
+        return id + " | " + pealkiri + " | " + getLiik() + " | " // Kuvab tunnuse, pealkirja ja liigi.
+                + getLaenutusPaevad() + " päeva | " + olek; // Lisab laenutusaja ja oleku.
     } // Lõpetab kuvamismeetodi.
 } // Lõpetab teaviku klassi.

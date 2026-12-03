@@ -1,14 +1,12 @@
-// Pärilus: ajakiri kasutab Teaviku ühiseid andmeid ja laenutamise reegleid.
-public class Ajakiri extends Teavik {
-    // Konstruktor loob ajakirja ning annab ID ja pealkirja ülemklassile.
-    public Ajakiri(int id, String pealkiri) {
-        super(id, pealkiri);
-    }
+// Ajakiri määrab ajakirja liigi ja laenutusaja.
+public class Ajakiri extends Teavik { // Pärib teaviku ühised andmed ja reeglid.
+    public Ajakiri(int id, String pealkiri) { // Loob uue ajakirja.
+        super(id, pealkiri); // Annab tunnuse ja pealkirja ülemklassile.
+    } // Lõpetab konstruktori.
 
-    // Override tähendab ülemklassi meetodi ülekirjutamist.
-    // Polümorfism: ajakirjal on raamatu 21 päeva asemel 7-päevane laenutusaeg.
-    @Override
-    public int getLaenutusPaevad() {
-        return 7;
-    }
-}
+    @Override // Märgib päritud meetodi ülekirjutuse.
+    public int getLaenutusPaevad() { return 7; } // Annab ajakirja laenutusaja päevades.
+
+    @Override // Märgib päritud meetodi ülekirjutuse.
+    public String getLiik() { return "ajakiri"; } // Annab ajakirja liigi nime.
+} // Lõpetab ajakirja klassi.
