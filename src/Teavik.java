@@ -1,56 +1,70 @@
-// Abstraktne ülemklass hoiab raamatute ja ajakirjade ühiseid andmeid.
-public abstract class Teavik {
-    // Kapseldamine: private välju ei saa teistest klassidest otse muuta.
-    // final tähendab, et ID ja pealkiri määratakse ühe korra konstruktoris.
-    private final int id;
-    private final String pealkiri;
-    // boolean hoiab kahte võimalikku olekut. Algväärtus on vaikimisi false.
-    private boolean laenutatud;
+// Teavik hoiab raamatute ja ajakirjade ühiseid andmeid ning laenutamise reegleid.
+import java.time.LocalDate; // Kasutab kellajata kalendrikuupäeva.
+import java.util.Objects; // Kontrollib meetodi kohustuslikku kuupäeva.
 
-    // protected konstruktorit saavad kasutada alamklassid super(...) kaudu.
-    protected Teavik(int id, String pealkiri) {
-        // || tähendab VÕI. null kontrollitakse enne isBlank-i, et vältida viga.
-        if (id <= 0 || pealkiri == null || pealkiri.isBlank()) {
-            throw new IllegalArgumentException("ID peab olema positiivne ja pealkiri täidetud.");
-        }
-        // this.id on objekti väli; id on konstruktorile antud parameeter.
-        this.id = id;
-        // trim eemaldab pealkirja algusest ja lõpust liigsed tühikud.
-        this.pealkiri = pealkiri.trim();
-    }
+public abstract class Teavik { // Kirjeldab mõlema teavikuliigi ühist alust.
+    private final int id; // Hoiab teaviku muutumatut tunnust.
+    private final String pealkiri; // Hoiab teaviku muutumatut pealkirja.
+    private LocalDate tagastusTahtaeg; // Tühi väärtus tähendab, et teavik on saadaval.
 
-    // Getterid lubavad andmeid lugeda. ID ja pealkirja muutmise settereid pole vaja.
-    public int getId() { return id; }
-    public String getPealkiri() { return pealkiri; }
-    public boolean isLaenutatud() { return laenutatud; }
+    protected Teavik(int id, String pealkiri) { // Loob saadaval oleva teaviku.
+        this(id, pealkiri, null); // Annab algväärtuseks puuduva tagastustähtaja.
+    } // Lõpetab uue teaviku konstruktori.
 
-    // Välja ei muudeta otse: meetod kontrollib kõigepealt lubatud olekut.
-    public void laenuta() {
-        if (laenutatud) {
-            // Erand peatab selle meetodi; menüü püüab erandi kinni ja kuvab teate.
-            throw new IllegalStateException("See teavik on juba laenutatud.");
-        }
-        laenutatud = true; // Oleku muutus on lubatud alles pärast kontrolli.
-    }
+    protected Teavik(int id, String pealkiri, LocalDate tahtaeg) { // Loob teaviku koos võimaliku laenutähtajaga.
+        if (id <= 0 || pealkiri == null || pealkiri.isBlank()) { // Kontrollib tunnust ja pealkirja.
+            throw new IllegalArgumentException("ID peab olema positiivne ja pealkiri täidetud."); // Selgitab sisendiviga.
+        } // Lõpetab andmete kontrolli.
+        if (pealkiri.contains("\t") || pealkiri.contains("\r") || pealkiri.contains("\n")) { // Nõuab ühe väljaga pealkirja.
+            throw new IllegalArgumentException("Pealkiri peab olema ühel real ja tabulaatorita."); // Selgitab tekstipiirangut.
+        } // Lõpetab pealkirja vormingu kontrolli.
+        this.id = id; // Jätab tunnuse meelde.
+        this.pealkiri = pealkiri.trim(); // Eemaldab pealkirja äärtest liigsed tühikud.
+        this.tagastusTahtaeg = tahtaeg; // Taastab vajaduse korral olemasoleva tähtaja.
+    } // Lõpetab konstruktori.
 
-    // Tagastada saab ainult teavikut, mis on parajasti laenutatud.
-    public void tagasta() {
-        // ! pöörab tõeväärtuse ümber: !laenutatud tähendab „ei ole laenutatud”.
-        if (!laenutatud) {
-            throw new IllegalStateException("See teavik ei ole laenutatud.");
-        }
-        laenutatud = false;
-    }
+    public static Teavik loo(String liik, int id, String pealkiri) { // Loob kasutaja valitud liigiga teaviku.
+        return loo(liik, id, pealkiri, null); // Uuel teavikul puudub aktiivne laen.
+    } // Lõpetab uue teaviku loomise.
 
-    // Iga alamklass määrab ise laenutusaja. See on abstraktsioon.
-    public abstract int getLaenutusPaevad();
+    static Teavik loo(String liik, int id, String pealkiri, LocalDate tahtaeg) { // Loob ka failist taastatud teaviku.
+        return switch (liik) { // Valib konkreetse klassi liigi nime järgi.
+            case "raamat" -> new Raamat(id, pealkiri, tahtaeg); // Loob raamatu.
+            case "ajakiri" -> new Ajakiri(id, pealkiri, tahtaeg); // Loob ajakirja.
+            default -> throw new IllegalArgumentException("Liik peab olema raamat või ajakiri."); // Selgitab tundmatut liiki.
+        }; // Lõpetab liigi valiku.
+    } // Lõpetab teaviku loomise.
 
-    @Override
-    public String toString() {
-        // Polümorfism: laenutusaeg sõltub objekti tegelikust alamklassist.
-        // toString määrab, milline tekst kuvatakse System.out.println(teavik) korral.
-        // Tingimus ? esimene : teine valib teksti vastavalt laenutamise olekule.
-        return id + " | " + pealkiri + " | " + getLaenutusPaevad()
-                + " päeva | " + (laenutatud ? "laenutatud" : "saadaval");
-    }
-}
+    public int getId() { return id; } // Tagastab tunnuse.
+    public String getPealkiri() { return pealkiri; } // Tagastab pealkirja.
+    public boolean isLaenutatud() { return tagastusTahtaeg != null; } // Tuletab laenu oleku tähtajast.
+    public LocalDate getTagastusTahtaeg() { return tagastusTahtaeg; } // Tagastab aktiivse laenu tähtaja.
+
+    public void laenuta() { // Laenutab teaviku alates tänasest.
+        laenuta(LocalDate.now()); // Kasutab sama reeglit kui kuupäevaga ülekoormus.
+    } // Lõpetab tänase laenutuse meetodi.
+
+    public void laenuta(LocalDate laenutusKuupaev) { // Laenutab antud kalendrikuupäevast.
+        if (isLaenutatud()) { // Kontrollib, kas aktiivne laen on juba olemas.
+            throw new IllegalStateException("See teavik on juba laenutatud."); // Keelab korduva laenutamise.
+        } // Lõpetab laenu oleku kontrolli.
+        tagastusTahtaeg = Objects.requireNonNull(laenutusKuupaev).plusDays(getLaenutusPaevad()); // Liidab liigi laenutusaja.
+    } // Lõpetab laenutamise.
+
+    public void tagasta() { // Tagastab aktiivse laenuga eksemplari.
+        if (!isLaenutatud()) { // Kontrollib, kas laenu üldse on.
+            throw new IllegalStateException("See teavik ei ole laenutatud."); // Keelab korduva tagastamise.
+        } // Lõpetab tagastuse oleku kontrolli.
+        tagastusTahtaeg = null; // Teeb teaviku uuesti saadavaks.
+    } // Lõpetab tagastamise.
+
+    public abstract int getLaenutusPaevad(); // Jätab päevade arvu määramise alamklassile.
+    public abstract String getLiik(); // Jätab liigi nime määramise alamklassile.
+
+    @Override // Märgib päritud kuvamismeetodi ülekirjutuse.
+    public String toString() { // Koostab teaviku menüüs kuvatava rea.
+        String olek = isLaenutatud() ? "laenutatud, tähtaeg " + tagastusTahtaeg : "saadaval"; // Lisab aktiivse tähtaja.
+        return id + " | " + pealkiri + " | " + getLiik() + " | " // Kuvab tunnuse, pealkirja ja liigi.
+                + getLaenutusPaevad() + " päeva | " + olek; // Lisab laenutusaja ja oleku.
+    } // Lõpetab kuvamismeetodi.
+} // Lõpetab teaviku klassi.

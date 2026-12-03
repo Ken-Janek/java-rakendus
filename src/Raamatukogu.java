@@ -1,60 +1,50 @@
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Locale;
+// Raamatukogu hoiab teavikuid ning koostab otsingu ja filtrite tulemused.
+import java.time.LocalDate; // Võrdleb laenutähtaegu valitud kalendripäevaga.
+import java.util.ArrayList; // Hoiab järjestatavaid otsingutulemusi.
+import java.util.Comparator; // Määrab tulemuste järjestuse.
+import java.util.HashMap; // Seob teaviku tunnuse objektiga.
+import java.util.Locale; // Teisendab otsingu teksti väiketähtedeks.
 
-// Raamatukogu haldab andmeid; menüü ja kasutaja sisend asuvad Peaklassis.
-public class Raamatukogu {
-    // Võti on unikaalne ID. HashMap võimaldab ID järgi kiiresti otsida.
-    private final HashMap<Integer, Teavik> teavikud = new HashMap<>();
+public class Raamatukogu { // Hoiab kataloogi reeglid menüüst eraldi.
+    private final HashMap<Integer, Teavik> teavikud = new HashMap<>(); // Hoiab teavikuid unikaalse ID järgi.
 
-    // Sama meetod võtab vastu nii Raamatu kui Ajakirja, sest mõlemad on Teavikud.
-    // Integer on int-i ümbrisobjekt: kollektsiooni tüübiparameeter peab olema viitetüüp.
-    // final keelab kaardi asendamise, kuid kaardi sisu saab lisamisega muuta.
-    public void lisa(Teavik teavik) {
-        // null tähendab, et viide ei osuta ühelegi objektile.
-        if (teavik == null) {
-            throw new IllegalArgumentException("Teavik puudub.");
-        }
-        // Duplikaadi kontroll väldib olemasoleva teaviku kogemata ülekirjutamist.
-        if (teavikud.containsKey(teavik.getId())) {
-            throw new IllegalArgumentException("Sellise ID-ga teavik on juba olemas.");
-        }
-        teavikud.put(teavik.getId(), teavik); // Salvestame paari: ID -> objekt.
-    }
+    public void lisa(Teavik teavik) { // Lisab raamatu või ajakirja kataloogi.
+        if (teavik == null) { // Kontrollib, kas teavik anti meetodile.
+            throw new IllegalArgumentException("Teavik puudub."); // Selgitab puuduvat väärtust.
+        } // Lõpetab puuduva teaviku kontrolli.
+        if (teavikud.putIfAbsent(teavik.getId(), teavik) != null) { // Lisab ainult vaba tunnuse korral.
+            throw new IllegalArgumentException("Sellise ID-ga teavik on juba olemas."); // Selgitab korduva tunnuse viga.
+        } // Lõpetab korduva tunnuse kontrolli.
+    } // Lõpetab teaviku lisamise.
 
-    // ID järgi otsimine on HashMap-is keskmiselt O(1), st tavaliselt väga kiire.
-    public Teavik leiaIdJargi(int id) {
-        Teavik teavik = teavikud.get(id);
-        // get tagastab null-i, kui võtit pole. Anname kasutajale arusaadava vea.
-        if (teavik == null) {
-            throw new IllegalArgumentException("Sellise ID-ga teavikut ei leitud.");
-        }
-        return teavik;
-    }
+    public Teavik leiaIdJargi(int id) { // Leiab ühe teaviku tunnuse järgi.
+        Teavik teavik = teavikud.get(id); // Küsib tunnusele vastava objekti.
+        if (teavik == null) { // Kontrollib, kas tunnus kuulub mõnele teavikule.
+            throw new IllegalArgumentException("Sellise ID-ga teavikut ei leitud."); // Selgitab tundmatut tunnust.
+        } // Lõpetab tundmatu tunnuse kontrolli.
+        return teavik; // Tagastab kataloogis oleva teaviku.
+    } // Lõpetab tunnuse järgi otsimise.
 
-    // otsing on pealkirja osa; ainultSaadaval määrab, kas laenutatud jäetakse välja.
-    public ArrayList<Teavik> otsi(String otsing, boolean ainultSaadaval) {
-        // Uus nimekiri kaitseb sisemist kollektsiooni ja sobib sorteerimiseks.
-        ArrayList<Teavik> tulemused = new ArrayList<>();
-        // Väiketähed võimaldavad otsida tähesuurusest sõltumata.
-        // Locale.ROOT hoiab teisenduse sõltumatuna arvuti keeleseadest.
-        String otsitav = otsing.toLowerCase(Locale.ROOT);
-        // values annab kaardi objektid ilma võtmeteta; tsükkel vaatab igaühe läbi.
-        for (Teavik teavik : teavikud.values()) {
-            boolean pealkiriSobib = teavik.getPealkiri().toLowerCase(Locale.ROOT).contains(otsitav);
-            // contains kontrollib teksti osa. Tühja otsingu korral sobib iga pealkiri.
-            // Olek sobib, kui filtrit pole vaja VÕI teavik on laenutamata.
-            boolean olekSobib = !ainultSaadaval || !teavik.isLaenutatud();
-            // && tähendab JA: mõlemad tingimused peavad olema tõesed.
-            if (pealkiriSobib && olekSobib) {
-                tulemused.add(teavik);
-            }
-        }
-        // HashMap ei taga järjekorda, seega sorteerime tulemused pealkirja järgi.
-        // Teavik::getPealkiri ütleb, millist väärtust võrdlemiseks kasutada.
-        tulemused.sort(Comparator.comparing(Teavik::getPealkiri, String.CASE_INSENSITIVE_ORDER));
-        // Nimekiri on uus, kuid selle sees on viited samadele Teaviku objektidele.
-        return tulemused;
-    }
-}
+    public ArrayList<Teavik> otsi(String otsing, boolean ainultSaadaval) { // Otsib pealkirja osa ja saadavuse järgi.
+        ArrayList<Teavik> tulemused = new ArrayList<>(); // Loob kataloogist eraldi tulemuste loendi.
+        String otsitav = otsing.toLowerCase(Locale.ROOT); // Muudab otsingu tähesuurusest sõltumatuks.
+        for (Teavik teavik : teavikud.values()) { // Vaatab läbi kõik kataloogi teavikud.
+            boolean pealkiriSobib = teavik.getPealkiri().toLowerCase(Locale.ROOT).contains(otsitav); // Otsib pealkirjast tekstiosa.
+            boolean olekSobib = !ainultSaadaval || !teavik.isLaenutatud(); // Rakendab soovi korral saadavuse filtrit.
+            if (pealkiriSobib && olekSobib) { // Nõuab mõlema tingimuse täitmist.
+                tulemused.add(teavik); // Lisab sobiva teaviku tulemuste hulka.
+            } // Lõpetab ühe tulemuse kontrolli.
+        } // Lõpetab kataloogi läbimise.
+        tulemused.sort(Comparator.comparing(Teavik::getPealkiri, String.CASE_INSENSITIVE_ORDER) // Järjestab pealkirja järgi.
+                .thenComparingInt(Teavik::getId)); // Kasutab võrdse pealkirja puhul tunnust.
+        return tulemused; // Tagastab sorditud tulemused.
+    } // Lõpetab pealkirjaotsingu.
+
+    public ArrayList<Teavik> leiaUletatudTahtajaga(LocalDate tana) { // Leiab valitud päevaks hilinenud laenud.
+        ArrayList<Teavik> tulemused = otsi("", false); // Alustab pealkirja järgi järjestatud kataloogist.
+        tulemused.removeIf(teavik -> !teavik.isLaenutatud() // Jätab välja saadaval teavikud.
+                || !teavik.getTagastusTahtaeg().isBefore(tana)); // Jätab välja tänase ja tulevase tähtajaga laenud.
+        tulemused.sort(Comparator.comparing(Teavik::getTagastusTahtaeg)); // Näitab vanimat tähtaega esimesena.
+        return tulemused; // Tagastab hilinenud laenude loendi.
+    } // Lõpetab hilinenud laenude otsingu.
+} // Lõpetab raamatukogu klassi.
