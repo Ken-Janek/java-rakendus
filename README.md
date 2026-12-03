@@ -1,57 +1,61 @@
+<!-- See fail selgitab raamatukogurakenduse eesmärki, käivitamist ja ülesehitust. -->
 # Raamatukogu
 
-Java käsurearakendus raamatute ja ajakirjade laenutamiseks. Saab näha kõiki teavikuid, otsida pealkirja osa järgi, filtreerida saadaval teavikuid ning laenutada ja tagastada ID alusel. Tulemused kuvatakse pealkirja järjekorras.
+Java konsoolirakendus väikese raamatukogu kataloogi ja laenude haldamiseks. Algne rakendus otsis ja sortis pealkirju, näitas saadavust ning lubas teavikuid laenutada ja tagastada. Edasiarenduses saab kataloogi lisada uusi teavikuid, näha iga laenu tagastustähtaega ja leida tähtaja ületanud laenud. Kataloog ja aktiivsed laenud säilivad pärast sulgemist. [Algne projekt](https://github.com/Ken-Janek/Java-rakendus/tree/master)
 
-Andmed on ainult mälus: taaskäivitamisel taastuvad kolm näidisteavikut. Programm näitab laenutusaja pikkust; see ei arvuta tagastamiskuupäeva ega halda lugejaid.
+## Käivitamine ja testid
 
-## Käivitamine
-
-Vaja on JDK 17 või uuemat (`java -version` ja `javac -version`). Väliseid teeke ega andmebaasi pole vaja. Kontrollitud JDK 25-ga.
-
-Windowsis ava projekti kaustas terminal ja käivita:
+Vaja on JDK 17 või uuemat. Kontrolli terminalis `java -version` ja `javac -version`. Ava projekti kaustas PowerShell ja käivita rakendus.
 
 ```powershell
 .\kaivita.bat
 ```
 
-Või käivita käsitsi projekti kaustas:
+Käivita kõik kaheksa automaattesti ühe käsuga.
 
 ```powershell
-mkdir out -Force
-javac -encoding UTF-8 -d out src/*.java
-java -cp out Peaklass
+.\testi.bat
 ```
 
-Näide: vali `1`, seejärel `4`, sisesta ID `1`. Vali `3`: Kevade puudub saadaval teavikute nimekirjast. Vali `5` ja ID `1`, et see tagastada. `0` lõpetab programmi.
+Skriptid kompileerivad koodi automaatselt. Testid kasutavad ajutisi andmefaile ja kuvavad iga eduka testi nime. Väliseid teeke ega ehitustööriistu pole vaja.
 
-## Ülesehitus ja nõuded
+## Menüü
 
-| Nõue | Kus ja miks |
+| Valik | Tegevus |
 | --- | --- |
-| Viis enda klassi | Teavik, Raamat, Ajakiri, Raamatukogu, Peaklass |
-| Pärilus | Raamat ja Ajakiri laiendavad Teavikut |
-| Abstraktsioon | Abstraktne Teavik nõuab getLaenutusPaevad meetodit |
-| Kapseldamine | Teaviku väljad on private; laenuta/tagasta kontrollivad olekut |
-| Polümorfism | Teavik-tüüpi viite getLaenutusPaevad tagastab raamatu puhul 21, ajakirja puhul 7 |
-| HashMap | Integer ID seotakse Teavikuga; ID järgi otsimine on keskmiselt O(1) |
-| ArrayList | Otsingu tulemuste järjestatud nimekiri, mida saab sorteerida |
-| Otsing ja filter | Raamatukogu.otsi; pealkirja osa ja saadavus |
-| Vigane sisend | Vale menüüvalik, mittetäisarvuline või tundmatu ID ja lubamatu korduv tegevus |
+| `1` | Kuva kogu kataloog pealkirja järgi. |
+| `2` | Otsi pealkirja osa järgi, sõltumata tähesuurusest. |
+| `3` | Kuva saadaolevad teavikud. |
+| `4` | Laenuta ID järgi ja kuva tagastustähtaeg. Raamatu laen kestab 21 ja ajakirja laen 7 päeva. |
+| `5` | Tagasta teavik ID järgi. |
+| `6` | Lisa positiivse täisarvulise ID ja pealkirjaga `raamat` või `ajakiri`. Korduva ID, tühja pealkirja või tundmatu liigi korral kuvatakse veateade. |
+| `7` | Kuva tähtaja ületanud laenud vanimast tähtajast alates. Tänase tähtajaga laen jõuab loendisse järgmisel päeval. |
+| `0` | Välju. |
 
-Kaitsmiseks vaata [KAITSMINE.md](KAITSMINE.md). Kontrollimise juhend on [KONTROLL.md](KONTROLL.md).
+[Kontrolljuhend](KONTROLL.md) sisaldab käivitusnäiteid. [Kaitsmisjuhendis](KAITSMINE.md) on koodi selgitused ja iseseisev muudatusharjutus.
 
-## Git ja GitHub
+## Andmete salvestamine
 
-Kohalik ajalugu: `git log --oneline`. Commit salvestab muudatused kohalikult, push saadab need GitHubi.
+Vaikimisi on andmefail projekti kaustas `raamatukogu.tsv`. Puuduva failiga käivitades on kataloogis Kevade, Rehepapp ja Eesti Loodus. Esimene edukas lisamine, laenutus või tagastus loob faili. Soovi korral saab kasutada teist faili, näiteks `.\kaivita.bat out\kaitsmine.tsv`, kui kaust `out` on olemas.
 
-Projekti repositoorium: [Ken-Janek/Java-rakendus](https://github.com/Ken-Janek/Java-rakendus).
+Valisin UTF-8 TSV-faili, sest väike kataloog mahub tervikuna mällu, faili saab tekstiredaktoris vaadata ja andmebaasi seadistamist pole vaja. Real on tabulaatoriga eraldatud ID, liik, pealkiri ja tagastustähtaeg kujul `AAAA-KK-PP`. Tühi tähtaja väli tähistab saadaolevat teavikut.
 
-Järgmiste muudatuste üleslaadimiseks:
+Rakendus kirjutab uue seisu samasse kausta ajutisse faili ja asendab vana faili ühe toiminguga. Rikutud failist teatatakse enne menüü avamist. Andmed salvestatakse enne õnnestunud toimingu kinnitamist.
 
-```powershell
-git add .
-git commit -m "Kirjelda tehtud muudatust"
-git push -u origin HEAD
-```
+## Koodi ülesehitus
 
-Esita õpetajale ülalolev repositooriumi link. AI aitas koodi ja õppematerjali koostada; kaitsmisel tuleb koodi ise mõista ja muuta.
+| Klass | Vastutus |
+| --- | --- |
+| [Peaklass](src/Peaklass.java) | Käivitab konsoolimenüü, loeb sisendi ja kuvab tulemused. |
+| [Raamatukogu](src/Raamatukogu.java) | Hoiab teavikuid ID järgi `HashMap`-is, kontrollib korduvaid ID-sid ning otsib ja sordib teavikuid. |
+| [Teavik](src/Teavik.java) | Hoiab ID-d, pealkirja ja tähtaega `private` väljadel. `laenuta()` ja `tagasta()` kontrollivad olekut enne muutmist. |
+| [Raamat](src/Raamat.java) ja [Ajakiri](src/Ajakiri.java) | Rakendavad abstraktse `Teavik`-klassi liigipõhised meetodid. `getLaenutusPaevad()` annab raamatu puhul 21 ja ajakirja puhul 7 päeva. |
+| [KataloogiFail](src/KataloogiFail.java) | Teisendab teavikud failiridadeks ja taastab neist õiget tüüpi objektid koos algse tähtajaga. |
+
+`Teavik` annab raamatu ja ajakirja ühise abstraktsiooni. Laenutamisel kutsub `Teavik` meetodit `getLaenutusPaevad()`. Java valib tegeliku alamklassi meetodi, mis näitab polümorfismi. Tähtaja hoidmine ühes väljas võimaldab sellest tuletada ka saadavuse.
+
+## Teadaolevad piirangud
+
+- Üks fail on mõeldud ühele korraga töötavale rakendusele. Faili asendamine eeldab, et failisüsteem võimaldab aatomilist teisaldamist.
+- Rakendus hoiab aktiivse laenu tähtaega. Lugejakontode ja tagastatud laenude ajalugu kataloogis puudub.
+- Pealkiri peab mahtuma ühele reale ja olema tabulaatorita. Päevade arvestus lähtub arvuti kohalikust kuupäevast.
