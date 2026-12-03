@@ -1,7 +1,7 @@
+// Peaklass kuvab raamatukogu menüü ja töötleb kasutaja sisendit.
 import java.util.ArrayList;
 import java.util.Scanner;
 
-// Peaklass tegeleb kasutajaga suhtlemisega; andmete reeglid on teistes klassides.
 public class Peaklass {
     // Java alustab programmi täitmist main-meetodist. args-i siin ei kasutata.
     public static void main(String[] args) {
@@ -54,8 +54,9 @@ public class Peaklass {
                             if (valik.equals("4")) {
                                 teavik.laenuta();
                                 // Polümorfism: päeva arvu määrab leitud objekti tegelik klass.
-                                System.out.println("Laenutatud: " + teavik.getPealkiri()
-                                        + ". Laenutusaeg: " + teavik.getLaenutusPaevad() + " päeva.");
+                                System.out.println("Laenutatud: " + teavik.getPealkiri() // Kuvab laenutatud teaviku nime.
+                                        + ". Laenutusaeg: " + teavik.getLaenutusPaevad() + " päeva." // Kuvab laenu pikkuse.
+                                        + " Tagastustähtaeg: " + teavik.getTagastusTahtaeg() + "."); // Kuvab arvutatud kuupäeva.
                             } else {
                                 teavik.tagasta();
                                 System.out.println("Tagastatud: " + teavik.getPealkiri());
